@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>YouTube Alarm Clock</title>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-primary: #0f0f1a;
+      --bg-secondary: #1a1a2e;
+      --bg-card: #16213e;
+      --bg-input: #1e2a4a;
+      --text-primary: #e8e8f0;
+      --text-secondary: #8888aa;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-glow: rgba(124, 58, 237, 0.3);
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #10b981;
+      --border: #2a2a4a;
+      --shadow: 0 4px 24px rgba(0,0,0,0.4);
+      --radius: 12px;
+    }
+
+    .light {
+      --bg-primary: #f0f2f5;
+      --bg-secondary: #ffffff;
+      --bg-card: #ffffff;
+      --bg-input: #f3f4f6;
+      --text-primary: #1a1a2e;
+      --text-secondary: #6b7280;
+      --accent: #7c3aed;
+      --accent-hover: #6d28d9;
+      --accent-glow: rgba(124, 58, 237, 0.15);
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --success: #10b981;
+      --border: #e5e7eb;
+      --shadow: 0 4px 24px rgba(0,0,0,0.08);
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      transition: background 0.3s, color 0.3s;
+    }
+
+    .app {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 24px 16px;
+    }
+
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+
+    .header h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .header h1 span { font-size: 1.8rem; }
+
+    .theme-toggle {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-primary);
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      cursor: pointer;
+      font-size: 1.2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .clock-display {
+      text-align: center;
+      padding: 40px 20px;
+      background: var(--bg-card);
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow);
+      margin-bottom: 32px;
+    }
+
+    .clock-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 4.5rem;
+      font-weight: 700;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, var(--accent), #a855f7);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+
+    .clock-date {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      margin-top: 8px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg-secondary);
+      padding: 4px;
+      border-radius: 10px;
+      margin-bottom: 24px;
+      border: 1px solid var(--border);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 10px 16px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .tab:hover:not(.active) {
+      color: var(--text-primary);
+      background: var(--bg-input);
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 600;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 16px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    input[type="time"],
+    input[type="text"],
+    select {
+      width: 100%;
+      padding: 12px 14px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text-primary);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+      outline: none;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-glow);
+    }
+
+    input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.7);
+    }
+
+    .volume-control {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .volume-control span {
+      font-size: 1.2rem;
+    }
+
+    input[type="range"] {
+      flex: 1;
+      height: 6px;
+      -webkit-appearance: none;
+      appearance: none;
+      background: var(--border);
+      border-radius: 3px;
+      outline: none;
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent);
+      cursor: pointer;
+      box-shadow: 0 2px 6px var(--accent-glow);
+    }
+
+    .volume-value {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+      min-width: 35px;
+      text-align: right;
+    }
+
+    .days-row {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .day-btn {
+      width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--bg-input);
+      color: var(--text-secondary);
+      font-size: 0.75rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .day-btn.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .day-btn:hover:not(.active) {
+      border-color: var(--accent);
+      color: var(--text-primary);
+    }
+
+    .btn {
+      padding: 12px 24px;
+      border: none;
+      border-radius: 8px;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: white;
+      box-shadow: 0 2px 8px var(--accent-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 16px var(--accent-glow);
+    }
+
+    .btn-danger {
+      background: var(--danger);
+      color: white;
+    }
+
+    .btn-danger:hover {
+      background: var(--danger-hover);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-ghost:hover {
+      background: var(--bg-input);
+      color: var(--text-primary);
+    }
+
+    .btn-sm {
+      padding: 6px 12px;
+      font-size: 0.8rem;
+    }
+
+    .btn-success {
+      background: var(--success);
+      color: white;
+    }
+
+    .btn-success:hover {
+      background: #059669;
+    }
+
+    .url-add-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .url-add-row input {
+      flex: 1;
+    }
+
+    .url-add-row .btn {
+      flex-shrink: 0;
+    }
+
+    .video-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 12px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .video-card {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      transition: all 0.2s;
+    }
+
+    .video-card .index-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--accent);
+      color: white;
+      font-size: 0.75rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .video-card img {
+      width: 80px;
+      height: 45px;
+      object-fit: cover;
+      border-radius: 6px;
+      flex-shrink: 0;
+    }
+
+    .video-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .video-card-info h4 {
+      font-size: 0.8rem;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .video-card-info p {
+      font-size: 0.7rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .video-card .remove-btn {
+      background: none;
+      border: none;
+      color: var(--danger);
+      cursor: pointer;
+      font-size: 1.1rem;
+      padding: 4px;
+      flex-shrink: 0;
+    }
+
+    .empty-playlist-msg {
+      text-align: center;
+      padding: 20px;
+      color: var(--text-secondary);
+      font-size: 0.85rem;
+    }
+
+    .alarm-item {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 16px;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 10px;
+      transition: all 0.2s;
+    }
+
+    .alarm-item.disabled {
+      opacity: 0.5;
+    }
+
+    .alarm-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 700;
+      min-width: 80px;
+    }
+
+    .alarm-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .alarm-label {
+      font-weight: 500;
+      font-size: 0.9rem;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .alarm-meta {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .alarm-meta .video-count {
+      display: inline-block;
+      background: var(--accent-glow);
+      color: var(--accent);
+      padding: 1px 8px;
+      border-radius: 10px;
+      font-size: 0.7rem;
+      font-weight: 600;
+      margin-left: 4px;
+    }
+
+    .alarm-actions {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .toggle {
+      position: relative;
+      width: 44px;
+      height: 24px;
+      flex-shrink: 0;
+    }
+
+    .toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .toggle-slider {
+      position: absolute;
+      cursor: pointer;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: var(--border);
+      border-radius: 12px;
+      transition: 0.3s;
+    }
+
+    .toggle-slider::before {
+      content: '';
+      position: absolute;
+      width: 18px;
+      height: 18px;
+      left: 3px;
+      bottom: 3px;
+      background: white;
+      border-radius: 50%;
+      transition: 0.3s;
+    }
+
+    .toggle input:checked + .toggle-slider {
+      background: var(--success);
+    }
+
+    .toggle input:checked + .toggle-slider::before {
+      transform: translateX(20px);
+    }
+
+    .alarm-overlay {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.9);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      animation: fadeIn 0.3s;
+    }
+
+    .alarm-modal {
+      background: var(--bg-card);
+      border-radius: 20px;
+      padding: 32px 28px;
+      text-align: center;
+      max-width: 600px;
+      width: 92%;
+      box-shadow: 0 20px 60px rgba(124, 58, 237, 0.3);
+      animation: slideUp 0.4s;
+    }
+
+    .alarm-modal h2 {
+      font-size: 1.6rem;
+      margin-bottom: 4px;
+    }
+
+    .alarm-modal .alarm-modal-time {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 8px 0;
+    }
+
+    .alarm-modal .alarm-modal-label {
+      color: var(--text-secondary);
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .alarm-modal .alarm-buttons {
+      margin-top: 16px;
+    }
+
+    .alarm-modal .btn {
+      padding: 14px 32px;
+      font-size: 1rem;
+    }
+
+    .youtube-player-wrapper {
+      margin: 16px 0;
+      border-radius: 12px;
+      overflow: hidden;
+      aspect-ratio: 16/9;
+      background: #000;
+    }
+
+    .youtube-player-wrapper iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
+
+    .now-playing-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--bg-input);
+      border-radius: 8px;
+      margin-top: 8px;
+      font-size: 0.8rem;
+    }
+
+    .now-playing-bar .track-info {
+      flex: 1;
+      text-align: left;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .now-playing-bar .track-count {
+      color: var(--text-secondary);
+      font-size: 0.7rem;
+      white-space: nowrap;
+    }
+
+    .now-playing-bar .repeat-indicator {
+      color: var(--success);
+      font-size: 0.7rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 48px 24px;
+      color: var(--text-secondary);
+    }
+
+    .empty-state .icon {
+      font-size: 3rem;
+      margin-bottom: 16px;
+    }
+
+    .empty-state h3 {
+      font-size: 1.1rem;
+      color: var(--text-primary);
+      margin-bottom: 8px;
+    }
+
+    .test-alarm-btn {
+      margin-top: 12px;
+      width: 100%;
+      justify-content: center;
+    }
+
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (max-width: 600px) {
+      .clock-time { font-size: 3rem; }
+      .form-row { grid-template-columns: 1fr; }
+      .alarm-item { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="app">
+      <!-- Header -->
+      <div class="header">
+        <h1><span>⏰</span> YouTube Alarm</h1>
+        <button class="theme-toggle" @click="toggleTheme">
+          {{ theme === 'dark' ? '☀️' : '🌙' }}
+        </button>
+      </div>
+
+      <!-- Clock -->
+      <div class="clock-display">
+        <div class="clock-time">{{ currentTime }}</div>
+        <div class="clock-date">{{ currentDate }}</div>
+      </div>
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab" :class="{ active: tab === 'alarms' }" @click="tab = 'alarms'">⏰ Alarms</button>
+        <button class="tab" :class="{ active: tab === 'add' }" @click="tab = 'add'">➕ New Alarm</button>
+      </div>
+
+      <!-- Alarm List -->
+      <div v-if="tab === 'alarms'">
+        <div v-if="alarms.length === 0" class="empty-state">
+          <div class="icon">🔔</div>
+          <h3>No alarms set</h3>
+          <p>Create your first YouTube alarm!</p>
+        </div>
+
+        <div v-for="alarm in sortedAlarms" :key="alarm.id" class="alarm-item" :class="{ disabled: !alarm.enabled }">
+          <div class="alarm-time">{{ alarm.time }}</div>
+          <div class="alarm-info">
+            <div class="alarm-label">
+              {{ alarm.label || 'YouTube Alarm' }}
+              <span class="video-count">{{ (alarm.videoUrls || []).length }} videos</span>
+            </div>
+            <div class="alarm-meta">
+              {{ formatRepeat(alarm) }} · Vol: {{ alarm.volume }}%
+            </div>
+          </div>
+          <div class="alarm-actions">
+            <button class="btn btn-success btn-sm" @click="testAlarm(alarm)" title="Test this alarm">▶ Test</button>
+            <label class="toggle">
+              <input type="checkbox" :checked="alarm.enabled" @change="toggleAlarm(alarm)">
+              <span class="toggle-slider"></span>
+            </label>
+            <button class="btn btn-ghost btn-sm" @click="editAlarm(alarm)">✏️</button>
+            <button class="btn btn-danger btn-sm" @click="deleteAlarm(alarm.id)">🗑️</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add/Edit Alarm -->
+      <div v-if="tab === 'add'" class="card">
+        <div class="card-title">{{ editingId ? '✏️ Edit Alarm' : '➕ New Alarm' }}</div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>Alarm Time</label>
+            <input type="time" v-model="form.time">
+          </div>
+          <div class="form-group">
+            <label>Label</label>
+            <input type="text" v-model="form.label" placeholder="Wake up!">
+          </div>
+        </div>
+
+        <!-- Repeat -->
+        <div class="form-group">
+          <label>Repeat</label>
+          <select v-model="form.repeat" style="margin-bottom: 10px;">
+            <option value="none">No repeat</option>
+            <option value="daily">Daily</option>
+            <option value="weekdays">Weekdays</option>
+            <option value="weekends">Weekends</option>
+            <option value="custom">Custom days</option>
+          </select>
+          <div v-if="form.repeat === 'custom'" class="days-row">
+            <button v-for="(day, i) in dayNames" :key="i"
+              class="day-btn" :class="{ active: form.repeatDays.includes(i) }"
+              @click="toggleDay(i)">
+              {{ day }}
+            </button>
+          </div>
+        </div>
+
+        <!-- Volume -->
+        <div class="form-group">
+          <label>Volume</label>
+          <div class="volume-control">
+            <span>🔈</span>
+            <input type="range" v-model.number="form.volume" min="0" max="100">
+            <span class="volume-value">{{ form.volume }}%</span>
+          </div>
+        </div>
+
+        <!-- YouTube Playlist -->
+        <div class="form-group">
+          <label>YouTube Playlist (up to 10 videos)</label>
+          <div class="url-add-row">
+            <input type="text" v-model="pendingUrl" placeholder="Paste YouTube link and click Add"
+              @keyup.enter="addVideoUrl">
+            <button class="btn btn-primary btn-sm" @click="addVideoUrl"
+              :disabled="form.videoUrls.length >= 10">Add</button>
+          </div>
+
+          <div class="video-list" v-if="form.videoUrls.length > 0">
+            <div v-for="(video, i) in form.videoUrls" :key="i" class="video-card">
+              <div class="index-badge">{{ i + 1 }}</div>
+              <img :src="'https://img.youtube.com/vi/' + extractVideoId(video.url) + '/mqdefault.jpg'"
+                :alt="video.title" @error="onThumbError($event)">
+              <div class="video-card-info">
+                <h4>{{ video.title || 'YouTube Video' }}</h4>
+                <p>{{ video.channel || '' }}</p>
+              </div>
+              <button class="remove-btn" @click="removeVideoUrl(i)" title="Remove">✕</button>
+            </div>
+          </div>
+
+          <div v-else class="empty-playlist-msg">
+            <p>🎵 Add up to 10 YouTube URLs. Videos play in sequence and loop.</p>
+          </div>
+        </div>
+
+        <!-- Templates -->
+        <div class="form-group" style="border-top: 1px solid var(--border); padding-top: 16px; margin-top: 12px;">
+          <label>📁 Video Templates</label>
+          <div class="url-add-row">
+            <select v-model="selectedTemplateId" style="flex: 1;">
+              <option value="">— Select a template —</option>
+              <option v-for="t in templates" :key="t.id" :value="t.id">{{ t.name }} ({{ t.videoUrls.length }})</option>
+            </select>
+            <button class="btn btn-primary btn-sm" @click="loadTemplate"
+              :disabled="!selectedTemplateId">Load</button>
+            <button class="btn btn-ghost btn-sm" @click="saveAsTemplate"
+              :disabled="form.videoUrls.length === 0">💾 Save</button>
+          </div>
+          <div v-if="templates.length > 0" style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px;">
+            <span v-for="t in templates" :key="t.id"
+              style="display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem;">
+              📁 {{ t.name }}
+              <button @click.stop="deleteTemplate(t.id)" title="Delete template"
+                style="background: none; border: none; color: var(--danger); cursor: pointer; font-size: 0.85rem; line-height: 1; padding: 0;">✕</button>
+            </span>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; margin-top: 8px;">
+          <button class="btn btn-primary" @click="saveAlarm">
+            {{ editingId ? '💾 Update Alarm' : '⏰ Set Alarm' }}
+          </button>
+          <button class="btn btn-ghost" @click="cancelEdit" v-if="editingId">Cancel</button>
+        </div>
+
+        <button class="btn btn-success test-alarm-btn" @click="testAlarmNow">
+          🧪 Test Alarm Now
+        </button>
+      </div>
+
+      <!-- Alarm Ringing Overlay -->
+      <div v-if="ringingAlarm" class="alarm-overlay" @click.self="dismissAlarm">
+        <div class="alarm-modal">
+          <div style="font-size: 2.5rem; margin-bottom: 8px;">⏰</div>
+          <h2>Wake Up!</h2>
+          <div class="alarm-modal-time">{{ ringingAlarm.time }}</div>
+          <div class="alarm-modal-label">{{ ringingAlarm.label || 'YouTube Alarm' }}</div>
+
+          <div class="youtube-player-wrapper">
+            <div id="alarm-player-container"></div>
+          </div>
+
+          <div class="now-playing-bar">
+            <span class="track-info">▶ {{ currentVideoTitle || 'Loading...' }}</span>
+            <span class="track-count">
+              <template v-if="totalVideos > 0">{{ currentVideoIndex + 1 }} / {{ totalVideos }}</template>
+            </span>
+            <span class="repeat-indicator">🔁 Looping</span>
+          </div>
+
+          <div class="alarm-buttons">
+            <button class="btn btn-danger" @click="dismissAlarm">🔇 Dismiss</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { createApp, ref, computed, onMounted, onUnmounted, nextTick, watch } = Vue;
+
+    createApp({
+      setup() {
+        // State
+        const theme = ref(localStorage.getItem('theme') || 'dark');
+        const tab = ref('alarms');
+        const alarms = ref([]);
+        const currentTime = ref('');
+        const currentDate = ref('');
+        const ringingAlarm = ref(null);
+        const editingId = ref(null);
+
+        // Form
+        const form = ref({
+          time: '',
+          label: '',
+          videoUrls: [],
+          repeat: 'none',
+          repeatDays: [],
+          volume: 80
+        });
+        const pendingUrl = ref('');
+
+        // Templates
+        const templates = ref([]);
+        const selectedTemplateId = ref('');
+
+        // Player state
+        const currentVideoIndex = ref(-1);
+        const currentVideoTitle = ref('');
+        const currentVideoId = ref('');
+        const totalVideos = ref(0);
+        const dayNames = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'];
+
+        let clockInterval = null;
+        let alarmCheckInterval = null;
+        let player = null;
+        let playerInitTimer = null;
+
+        // ---- THEME ----
+        function applyTheme(t) {
+          document.documentElement.classList.toggle('light', t === 'light');
+        }
+        applyTheme(theme.value);
+
+        function toggleTheme() {
+          theme.value = theme.value === 'dark' ? 'light' : 'dark';
+          localStorage.setItem('theme', theme.value);
+          applyTheme(theme.value);
+        }
+
+        // ---- CLOCK ----
+        function updateClock() {
+          const now = new Date();
+          currentTime.value = now.toLocaleTimeString('en-US', {
+            hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true
+          });
+          currentDate.value = now.toLocaleDateString('en-US', {
+            weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+          });
+        }
+
+        // ---- VIDEO URL HELPERS ----
+        function extractVideoId(url) {
+          if (!url) return null;
+          let m = url.match(/[?&]v=([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+          m = url.match(/youtu\.be\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+          m = url.match(/youtube\.com\/embed\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+          m = url.match(/youtube\.com\/shorts\/([a-zA-Z0-9_-]{11})/);
+          if (m) return m[1];
+          return null;
+        }
+
+        function isValidYouTubeUrl(url) {
+          return extractVideoId(url) !== null;
+        }
+
+        async function fetchVideoInfo(url) {
+          const id = extractVideoId(url);
+          if (!id) return { title: 'YouTube Video', channel: '' };
+          try {
+            const res = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${id}&format=json`);
+            if (res.ok) {
+              const data = await res.json();
+              return { title: data.title || 'YouTube Video', channel: data.author_name || '' };
+            }
+          } catch (e) {}
+          return { title: 'YouTube Video', channel: '' };
+        }
+
+        function onThumbError(event) {
+          event.target.src = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="45" fill="%23333"><rect width="80" height="45"/><text x="40" y="28" text-anchor="middle" fill="%23666" font-size="20">▶</text></svg>';
+        }
+
+        // ---- DATA MIGRATION ----
+        function normalizeAlarm(a) {
+          // Convert old single videoUrl to new videoUrls array
+          if (a.videoUrl && (!a.videoUrls || a.videoUrls.length === 0)) {
+            a.videoUrls = [{ url: a.videoUrl, title: a.label || 'YouTube Video', channel: '' }];
+          }
+          if (!a.videoUrls) a.videoUrls = [];
+          return a;
+        }
+
+        // ---- FORM: VIDEO PLAYLIST ----
+        async function addVideoUrl() {
+          const url = pendingUrl.value.trim();
+          if (!url) return;
+          if (!isValidYouTubeUrl(url)) {
+            alert('Invalid YouTube URL');
+            return;
+          }
+          if (form.value.videoUrls.length >= 10) {
+            alert('Maximum 10 videos');
+            return;
+          }
+          if (form.value.videoUrls.some(v => v.url === url)) {
+            alert('Already in playlist');
+            return;
+          }
+          const info = await fetchVideoInfo(url);
+          form.value.videoUrls.push({ url, title: info.title, channel: info.channel });
+          pendingUrl.value = '';
+        }
+
+        function removeVideoUrl(index) {
+          form.value.videoUrls.splice(index, 1);
+        }
+
+        // ---- API ----
+        async function fetchAlarms() {
+          try {
+            const res = await fetch('/api/alarms');
+            const data = await res.json();
+            alarms.value = data.map(normalizeAlarm);
+          } catch (e) {}
+        }
+
+        // ---- TEMPLATE API ----
+        async function fetchTemplates() {
+          try {
+            const res = await fetch('/api/templates');
+            templates.value = await res.json();
+          } catch (e) {}
+        }
+
+        async function loadTemplate() {
+          if (!selectedTemplateId.value) return;
+          const tpl = templates.value.find(t => t.id === selectedTemplateId.value);
+          if (!tpl) return;
+          if (form.value.videoUrls.length > 0) {
+            if (!confirm('Replace current playlist with template?')) return;
+          }
+          form.value.videoUrls = tpl.videoUrls.map(v => ({ ...v }));
+        }
+
+        async function saveAsTemplate() {
+          if (form.value.videoUrls.length === 0) return alert('Add at least one video first!');
+          const name = prompt('Template name:');
+          if (!name || !name.trim()) return;
+          const snapshot = form.value.videoUrls.map(v => ({ ...v }));
+          try {
+            const res = await fetch('/api/templates', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ name: name.trim(), videoUrls: snapshot })
+            });
+            const tpl = await res.json();
+            templates.value.push(tpl);
+            selectedTemplateId.value = tpl.id;
+          } catch (e) {}
+        }
+
+        async function deleteTemplate(id) {
+          if (!confirm('Delete this template?')) return;
+          try {
+            await fetch(`/api/templates/${id}`, { method: 'DELETE' });
+            templates.value = templates.value.filter(t => t.id !== id);
+            if (selectedTemplateId.value === id) selectedTemplateId.value = '';
+          } catch (e) {}
+        }
+
+        async function saveAlarm() {
+          if (!form.value.time) return alert('Set a time!');
+
+          // Auto-add pendingUrl if user hasn't clicked Add yet
+          if (form.value.videoUrls.length === 0 && pendingUrl.value.trim()) {
+            const url = pendingUrl.value.trim();
+            if (isValidYouTubeUrl(url)) {
+              const info = await fetchVideoInfo(url);
+              form.value.videoUrls.push({ url, title: info.title, channel: info.channel });
+              pendingUrl.value = '';
+            } else {
+              return alert('Enter a valid YouTube URL and click "Add" before saving.');
+            }
+          }
+
+          if (form.value.videoUrls.length === 0) return alert('Add at least one YouTube video!');
+
+          // Snapshot the playlist so form resets don't affect the payload
+          const snapshotUrls = form.value.videoUrls.map(v => ({ ...v }));
+
+          const data = {
+            time: form.value.time,
+            label: form.value.label,
+            videoUrls: snapshotUrls,
+            repeat: form.value.repeat,
+            repeatDays: [...form.value.repeatDays],
+            volume: form.value.volume,
+            enabled: true
+          };
+
+          try {
+            if (editingId.value) {
+              const res = await fetch(`/api/alarms/${editingId.value}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+              });
+              const updated = normalizeAlarm(await res.json());
+              const idx = alarms.value.findIndex(a => a.id === editingId.value);
+              if (idx !== -1) alarms.value[idx] = updated;
+            } else {
+              const res = await fetch('/api/alarms', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+              });
+              const alarm = normalizeAlarm(await res.json());
+              alarms.value.push(alarm);
+            }
+            resetForm();
+            tab.value = 'alarms';
+          } catch (e) {
+            console.error('Save failed:', e);
+          }
+        }
+
+        async function deleteAlarm(id) {
+          await fetch(`/api/alarms/${id}`, { method: 'DELETE' });
+          alarms.value = alarms.value.filter(a => a.id !== id);
+        }
+
+        async function toggleAlarm(alarm) {
+          const newState = !alarm.enabled;
+          await fetch(`/api/alarms/${alarm.id}`, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ enabled: newState })
+          });
+          alarm.enabled = newState;
+        }
+
+        function editAlarm(alarm) {
+          editingId.value = alarm.id;
+          const urls = (alarm.videoUrls || []).map(v =>
+            typeof v === 'string' ? { url: v, title: 'YouTube Video', channel: '' } : v
+          );
+          form.value = {
+            time: alarm.time,
+            label: alarm.label || '',
+            videoUrls: urls,
+            repeat: alarm.repeat || 'none',
+            repeatDays: alarm.repeatDays || [],
+            volume: alarm.volume ?? 80
+          };
+          tab.value = 'add';
+        }
+
+        function cancelEdit() {
+          editingId.value = null;
+          resetForm();
+          tab.value = 'alarms';
+        }
+
+        function resetForm() {
+          editingId.value = null;
+          form.value = { time: '', label: '', videoUrls: [], repeat: 'none', repeatDays: [], volume: 80 };
+          pendingUrl.value = '';
+        }
+
+        // ---- ALARM CHECK ----
+        function checkAlarms() {
+          if (ringingAlarm.value) return;
+          const now = new Date();
+          const hh = String(now.getHours()).padStart(2, '0');
+          const mm = String(now.getMinutes()).padStart(2, '0');
+          const cur = `${hh}:${mm}`;
+          const dow = now.getDay();
+
+          for (const a of alarms.value) {
+            if (!a.enabled) continue;
+            if (a.time !== cur) continue;
+            if (a.repeat === 'weekdays' && (dow === 0 || dow === 6)) continue;
+            if (a.repeat === 'weekends' && dow >= 1 && dow <= 5) continue;
+            if (a.repeat === 'custom' && !(a.repeatDays || []).includes(dow)) continue;
+            if (a._lastTrigger && (Date.now() - a._lastTrigger < 55000)) continue;
+            a._lastTrigger = Date.now();
+            triggerAlarm(a);
+            break;
+          }
+        }
+
+        // ---- YOUTUBE PLAYLIST PLAYER ----
+        let ytReady = false;
+
+        function loadYouTubeAPI() {
+          if (window.YT && window.YT.Player) { ytReady = true; return; }
+          const tag = document.createElement('script');
+          tag.src = 'https://www.youtube.com/iframe_api';
+          document.head.appendChild(tag);
+        }
+
+        // Called by YouTube API when ready
+        window.onYouTubeIframeAPIReady = function() {
+          ytReady = true;
+        };
+
+        function triggerAlarm(alarm) {
+          ringingAlarm.value = alarm;
+          const urls = alarm.videoUrls || [];
+          totalVideos.value = urls.length;
+          currentVideoIndex.value = -1;
+          currentVideoTitle.value = '';
+          currentVideoId.value = '';
+          document.title = '⏰ WAKE UP! ⏰';
+
+          if ('Notification' in window && Notification.permission === 'granted') {
+            new Notification('⏰ Wake Up!', {
+              body: alarm.label || 'Alarm is ringing!'
+            });
+          }
+
+          // Start playlist after DOM update
+          nextTick(() => {
+            playVideoByIndex(0);
+          });
+
+          // Auto-dismiss after 30 min
+          setTimeout(() => {
+            if (ringingAlarm.value && ringingAlarm.value.id === alarm.id) dismissAlarm();
+          }, 1800000);
+        }
+
+        function playVideoByIndex(index) {
+          const urls = ringingAlarm.value?.videoUrls || [];
+          if (urls.length === 0) return;
+
+          // Wrap index (loop)
+          const idx = ((index % urls.length) + urls.length) % urls.length;
+          currentVideoIndex.value = idx;
+
+          const video = urls[idx];
+          const vid = extractVideoId(video.url);
+          if (!vid) return;
+
+          currentVideoId.value = vid;
+          currentVideoTitle.value = video.title || 'YouTube Video';
+
+          // Build the iframe
+          const container = document.getElementById('alarm-player-container');
+          if (!container) return;
+
+          // Create fresh iframe
+          container.innerHTML = '';
+          const iframe = document.createElement('iframe');
+          iframe.id = 'alarm-player';
+          iframe.src = `https://www.youtube.com/embed/${vid}?autoplay=1&enablejsapi=1&rel=0&modestbranding=1`;
+          iframe.allow = 'autoplay; encrypted-media';
+          iframe.allowFullscreen = true;
+          container.appendChild(iframe);
+
+          // Reset player ref; initPlayer will pick it up
+          player = null;
+          schedulePlayerInit();
+        }
+
+        function schedulePlayerInit() {
+          clearInterval(playerInitTimer);
+          playerInitTimer = setInterval(() => {
+            if (!ringingAlarm.value) {
+              clearInterval(playerInitTimer);
+              return;
+            }
+            const iframe = document.getElementById('alarm-player');
+            if (iframe && ytReady && window.YT && window.YT.Player && !player) {
+              try {
+                player = new YT.Player('alarm-player', {
+                  events: {
+                    onReady: (e) => { e.target.playVideo(); },
+                    onStateChange: onPlayerStateChange
+                  }
+                });
+                clearInterval(playerInitTimer);
+              } catch (e) {}
+            }
+          }, 300);
+        }
+
+        function onPlayerStateChange(event) {
+          // YT.PlayerState.ENDED === 0
+          if (event.data === 0) {
+            // Video ended → play next (loop)
+            playVideoByIndex(currentVideoIndex.value + 1);
+          }
+        }
+
+        function dismissAlarm() {
+          clearInterval(playerInitTimer);
+          playerInitTimer = null;
+          ringingAlarm.value = null;
+          currentVideoIndex.value = -1;
+          currentVideoTitle.value = '';
+          currentVideoId.value = '';
+          totalVideos.value = 0;
+          player = null;
+          document.title = 'YouTube Alarm Clock';
+
+          const container = document.getElementById('alarm-player-container');
+          if (container) container.innerHTML = '';
+        }
+
+        function testAlarm(alarm) {
+          if (!alarm.videoUrls || alarm.videoUrls.length === 0) {
+            alert('This alarm has no videos');
+            return;
+          }
+          triggerAlarm({ ...alarm, _testMode: true });
+        }
+
+        function testAlarmNow() {
+          if (form.value.videoUrls.length === 0) {
+            alert('Add at least one video first');
+            return;
+          }
+          triggerAlarm({
+            id: 'test-' + Date.now(),
+            time: 'NOW',
+            videoUrls: form.value.videoUrls,
+            label: form.value.label || 'Test Alarm',
+            volume: form.value.volume
+          });
+        }
+
+        function formatRepeat(a) {
+          if (a.repeat === 'none') return 'Once';
+          if (a.repeat === 'daily') return 'Daily';
+          if (a.repeat === 'weekdays') return 'Weekdays';
+          if (a.repeat === 'weekends') return 'Weekends';
+          if (a.repeat === 'custom') return (a.repeatDays || []).map(d => dayNames[d]).join(', ');
+          return a.repeat;
+        }
+
+        function toggleDay(day) {
+          const idx = form.value.repeatDays.indexOf(day);
+          if (idx === -1) form.value.repeatDays.push(day);
+          else form.value.repeatDays.splice(idx, 1);
+        }
+
+        const sortedAlarms = computed(() => {
+          return [...alarms.value].sort((a, b) => a.time.localeCompare(b.time));
+        });
+
+        // ---- LIFECYCLE ----
+        onMounted(() => {
+          updateClock();
+          clockInterval = setInterval(updateClock, 1000);
+          alarmCheckInterval = setInterval(checkAlarms, 1000);
+          fetchAlarms();
+          fetchTemplates();
+          loadYouTubeAPI();
+          if ('Notification' in window && Notification.permission === 'default') {
+            Notification.requestPermission();
+          }
+        });
+
+        onUnmounted(() => {
+          clearInterval(clockInterval);
+          clearInterval(alarmCheckInterval);
+          clearInterval(playerInitTimer);
+        });
+
+        return {
+          theme, tab, alarms, currentTime, currentDate,
+          ringingAlarm, editingId, form, pendingUrl,
+          templates, selectedTemplateId,
+          dayNames, sortedAlarms,
+          currentVideoIndex, currentVideoTitle, currentVideoId, totalVideos,
+          toggleTheme, saveAlarm, deleteAlarm, toggleAlarm,
+          editAlarm, cancelEdit,
+          extractVideoId, onThumbError,
+          addVideoUrl, removeVideoUrl,
+          testAlarm, testAlarmNow, dismissAlarm, formatRepeat, toggleDay,
+          loadTemplate, saveAsTemplate, deleteTemplate
+        };
+      }
+    }).mount('#app');
+  </script>
+</body>
+</html>
